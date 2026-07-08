@@ -1,0 +1,18 @@
+{
+    "name": "Vault Dev Container",
+    "build": {
+      "dockerfile": "Dockerfile"
+    },
+    "customizations": {
+      "vscode": {
+        "extensions": [
+          "JuanBlanco.solidity",
+          "dbaeumer.vscode-eslint"
+        ]
+      }
+    },
+    "forwardPorts": [8545],
+    "postCreateCommand": "npm install",
+    "remoteUser": "node"
+  }
+  
