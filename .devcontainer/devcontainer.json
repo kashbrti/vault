@@ -7,12 +7,12 @@
       "vscode": {
         "extensions": [
           "JuanBlanco.solidity",
-          "dbaeumer.vscode-eslint"
+          "tintinweb.solidity-visual-auditor"
         ]
       }
     },
     "forwardPorts": [8545],
-    "postCreateCommand": "npm install",
-    "remoteUser": "node"
+    "postCreateCommand": "forge install && forge build",
+    "remoteUser": "vscode"
   }
   

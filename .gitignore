@@ -1,7 +1,4 @@
-node_modules/
-artifacts/
+out/
 cache/
-typechain-types/
-coverage/
-coverage.json
+broadcast/*/31337/
 .env
