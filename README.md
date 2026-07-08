@@ -1,3 +1,5 @@
+This is a simple project for building a vault on Sepolia to try out some trading strategies
+
 ## Foundry
 
 **Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
