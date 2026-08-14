@@ -1,0 +1,9 @@
+[package]
+name = "replay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Drives the event stream through a consumer, block by block"
+
+[dependencies]

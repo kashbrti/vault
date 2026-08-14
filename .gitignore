@@ -2,3 +2,5 @@ out/
 cache/
 broadcast/*/31337/
 .env
+engine/target/
+data/

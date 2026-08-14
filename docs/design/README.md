@@ -157,48 +157,81 @@ complexity to the path you are still trying to get correct.
 
 Each milestone should produce something measurable before the next one starts.
 
-- **M0 — Data spine.** RPC access, a pool indexer for ~100 high-liquidity v2/v3
-  pools, and a state replica updated from events.
-  *Done when:* you can reconstruct any recent block's pool state and it matches
-  an `eth_call` exactly.
-- **M1 — Pricing library.** Analytic quotes for v2 and v3, plus the closed-form
-  sizing above.
+Everything is historical first. Live ingestion means websockets, reorgs, and no
+ground truth to check against; historical data is deterministic, replayable, and
+is the dataset the later milestones need anyway.
+
+The data spine is also kept free of protocol knowledge. M0 moves raw logs to
+disk and replays them in chain order without knowing what a pool is; pool
+semantics start at M1, constant-product first, concentrated liquidity after.
+
+- **M0a — Extraction.** A curated list of ~100 pool addresses, and
+  [cryo](https://github.com/paradigmxyz/cryo) pulling their raw logs over a
+  fixed historical block range into Parquet. No decoding.
+  *Done when:* re-running is idempotent and incremental, a manifest records
+  exactly what is on disk, and an independent re-fetch of a sample of blocks
+  returns the identical set of logs.
+- **M0b — Event spine.** A Rust library that reads those files and yields
+  events in canonical chain order — `(block_number, transaction_index,
+  log_index)` — plus a driver that walks a block range and hands each event to
+  a consumer. Still protocol-agnostic: an event is a pool address, topics, and
+  data.
+  *Done when:* iterating a range is deterministic and ordered, the event count
+  matches the raw files, and you have measured the throughput.
+- **M1 — Constant-product replica.** Decode `Sync`/`Swap` for v2-style pairs and
+  maintain reserves as the event spine replays. These events carry absolute
+  reserves, so the replica is self-correcting and cannot silently drift.
+  *Done when:* for random (pool, block) samples, replica state matches an
+  `eth_call` to `getReserves` exactly.
+- **M2 — Concentrated liquidity replica.** Track `sqrtPriceX96`, `liquidity`
+  and `tick` from v3 `Swap` events, with tick data fetched lazily rather than
+  backfilling every `Mint`/`Burn` since pool inception.
+  *Done when:* replica state matches `slot0` and `liquidity` via `eth_call`,
+  and a tick-crossing quote matches on-chain.
+- **M3 — Pricing and sizing library.** Analytic quotes for both venue types,
+  plus the closed-form and scalar-search sizing above.
   *Done when:* random states and amounts produce quotes matching a revm
   execution of the real pool bytecode to the wei.
-- **M2 — Offline finder.** Cycle enumeration over hub tokens (WETH, USDC,
+- **M4 — Offline finder.** Cycle enumeration over hub tokens (WETH, USDC,
   USDT, WBTC), marginal filter, proper sizing, run over a few thousand
   historical blocks.
   *Done when:* it independently rediscovers arbitrages that actually landed in
   those blocks, and you can explain the ones it missed.
-- **M3 — Executor contract.** Solidity executor with the profit invariant,
-  tested against forked mainnet at the blocks from M2.
-  *Done when:* Foundry replays an M2 opportunity on a fork and it nets a profit
+- **M5 — Executor contract.** Solidity executor with the profit invariant,
+  tested against forked mainnet at the blocks from M4.
+  *Done when:* Foundry replays an M4 opportunity on a fork and it nets a profit
   on-chain.
-- **M4 — Convex router.** The multi-venue optimal routing solver, compared
-  against the greedy cycle search on the M2 dataset.
+- **M6 — Convex router.** The multi-venue optimal routing solver, compared
+  against the greedy cycle search on the M4 dataset.
   *Done when:* you can quantify what splitting gains you over single routes.
-- **M5 — Shadow mode.** Live event ingestion (MEV-Share hint stream), full
+- **M7 — Shadow mode.** Live event ingestion (MEV-Share hint stream), full
   search, bundle built and simulated, nothing submitted.
   *Done when:* you have a week of logged would-be bids to compare against what
   actually landed.
-- **M6 — Live, small.** Mainnet backruns, hard daily gas cap, kill switch.
+- **M8 — Live, small.** Mainnet backruns, hard daily gas cap, kill switch.
   *Done when:* the realised profit distribution is understood, including the
   revert rate.
-- **M7 — Experiments.** L2s (Base's first-come-first-served sequencing versus
+- **M9 — Experiments.** L2s (Base's first-come-first-served sequencing versus
   Arbitrum's Timeboost priority auction), bid-shading models, LVR-based pool
   selection, or non-atomic CEX–DEX with inventory. Pick by interest.
 
 ## Stack
 
-Rust for the engine (`alloy` for chain types and RPC, `revm` for simulation),
-Solidity/Foundry for the contracts (already set up here), Python for research
-and analysis (`cvxpy` for prototyping the convex problems, DuckDB/pandas over
-Parquet logs). Write the pricing math once, in Rust, and expose it to Python
-via `pyo3` — two implementations that "agree" is a bug waiting to happen.
+Rust for the engine from the start (`alloy` for chain types and RPC, `revm` for
+simulation), Solidity/Foundry for the contracts (already set up here), Python
+later for research and analysis (`cvxpy` for prototyping the convex problems,
+DuckDB/pandas over the same Parquet files). Write the pricing math once, in
+Rust, and expose it to Python via `pyo3` if needed — two implementations that
+"agree" is a bug waiting to happen.
 
-Suggested layout: keep Foundry at the root, add `engine/` (Rust workspace with
-crates for venues, state, sim, search, exec), `research/` (notebooks), and
-`data/` (gitignored).
+Don't write the data fetching layer. `cryo` already dumps logs to Parquet,
+incrementally and idempotently, and ships a Uniswap example that pulls exactly
+the events this project needs. That leaves the parts worth owning: decoding,
+maintaining state, and verifying it against the chain.
+
+Layout: Foundry stays at the root, with `engine/` as a Rust workspace,
+`research/` for notebooks when they appear, and `data/` (gitignored) for
+extracted Parquet.
 
 ## Reading list
 
