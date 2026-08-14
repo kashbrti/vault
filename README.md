@@ -1,5 +1,13 @@
 This is a simple project for building a vault on Sepolia to try out some trading strategies
 
+## Design plan
+
+[`docs/design`](docs/design/README.md) sketches where this is going: a small DeFi trading
+engine that searches for arbitrage across DEXs, sizes trades properly, and executes them
+atomically through Flashbots, with the vault as the capital source. It covers how the
+components fit together, the minimum math to get started, a build order, and reading
+materials.
+
 ## Dev Container
 
 This repo ships a [dev container](.devcontainer) (Ubuntu 22.04) with `git`, `curl`, and the full Foundry toolchain (`forge`, `cast`, `anvil`, `chisel`) preinstalled, so you don't need anything set up on your host machine besides Docker and a dev-container-capable editor.

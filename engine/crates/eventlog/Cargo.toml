@@ -1,0 +1,9 @@
+[package]
+name = "eventlog"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Ordered, protocol-agnostic event stream over extracted Parquet"
+
+[dependencies]
