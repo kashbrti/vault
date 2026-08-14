@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/chain",
+    "crates/registry",
+    "crates/extract",
+    "crates/eventlog",
+    "crates/replay",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# Dependencies are intentionally absent. Each crate adds its own as its
+# milestone is implemented; see engine/README.md for the intended choices and
+# the reasoning behind them.
