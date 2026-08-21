@@ -3,8 +3,8 @@
 Rust workspace for the trading engine. See [`docs/design`](../docs/design/README.md)
 for the plan this implements and the milestone definitions.
 
-**Status: skeleton.** The crates exist with their responsibilities documented;
-none of them are implemented yet. Current milestone is M0a.
+**Status: M0a done.** `chain`, `registry`, and `extract` are implemented with
+the M0a acceptance test. Next is M0b (`eventlog` / `replay`).
 
 ## Crates
 
@@ -22,18 +22,23 @@ not stubbed out ahead of time.
 
 ## Intended dependencies
 
-Recorded here rather than in the manifests so that the skeleton stays empty
-until each piece is actually built.
+Recorded here rather than in the manifests so that crates stay empty until
+built. Entries below reflect what has landed.
 
-- `alloy` — chain primitives, RPC client, and typed event decoding via the
-  `sol!` macro. Needed from M1 onwards for decoding, and later for `revm`.
-- `polars` or `arrow` + `parquet` — reading the extracted files. Polars is the
-  more ergonomic option and matches what `cryo` itself uses.
-- `serde` + `toml` — registry and config files.
-- `tokio` — async RPC. Not needed for the offline path; add it when `chain`
-  gets a real implementation.
+- `alloy-*` (`registry`: `alloy-primitives`; `chain`: `alloy-provider`,
+  `alloy-rpc-types-eth`) — chain primitives, the RPC provider/client, and
+  typed event decoding via the `sol!` macro. Full event decoding is needed
+  from M1 onwards, and later for `revm`.
+- `extract` — invokes the `cryo` CLI (not a Rust crate dependency); uses
+  `clap`, `serde_json`, `chrono`, `dotenvy`, `url`, and `registry`.
+- `polars` or `arrow` + `parquet` — reading the extracted files (M0b). Polars
+  is the more ergonomic option and matches what `cryo` itself uses.
+- `serde` + `toml` — registry and config files. In use by `registry`.
+- `tokio` — async RPC for `alloy-provider`. Currently a `chain` dev-dependency
+  (live tests); used on the hot path once live ingestion arrives.
 - `tracing` — structured logs, which become the evaluation dataset later.
-- `eyre` or `anyhow` — error handling at the binary boundary.
+- `anyhow` — error handling at the binary boundary (`registry`, `chain`,
+  `extract`).
 
 ## Conventions
 
@@ -52,4 +57,14 @@ cargo check      # from this directory
 cargo test
 cargo fmt --all
 cargo clippy --all-targets
+
+# Extract curated pool logs (needs cryo on PATH + MAINNET_RPC_URL).
+# END is exclusive. Use --reorg-buffer 0 when pulling right up to head.
+cargo run -p extract -- --blocks START:END --reorg-buffer 0
+
+# M0a acceptance (live RPC + cryo):
+cargo test -p extract --test m0a_acceptance -- --ignored --nocapture
+
+# Tiny smoke without the Rust binary:
+./scripts/cryo_smoke.sh
 ```

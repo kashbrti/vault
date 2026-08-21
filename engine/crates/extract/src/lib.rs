@@ -13,19 +13,6 @@
 //! that is work with no learning in it. This crate invokes it, passes the right
 //! filters, and records what happened.
 //!
-//! The shape of the invocation, from cryo's own Uniswap example:
-//!
-//! ```text
-//! cryo logs \
-//!     --label <name> \
-//!     --blocks <start>:<end> \
-//!     --contract <pool address>... \
-//!     --subdirs datatype \
-//!     --reorg-buffer 1000 \
-//!     --output-dir data/raw \
-//!     --rpc $MAINNET_RPC_URL
-//! ```
-//!
 //! # Responsibilities
 //!
 //! - Own the on-disk layout under `data/` so that no other crate hardcodes a
@@ -40,10 +27,26 @@
 //!
 //! Re-running is idempotent and incremental, the manifest matches what is on
 //! disk, and an independent re-fetch of a random sample of blocks returns the
-//! identical set of logs.
+//! identical set of logs. Covered by `tests/m0a_acceptance.rs` (ignored by
+//! default; needs cryo + `MAINNET_RPC_URL`).
 //!
 //! # Non-goals
 //!
 //! - No decoding, and no knowledge of what any event means.
 //! - Raw files are never rewritten in place. Decoded output goes alongside
 //!   them, so that re-decoding never costs another fetch.
+
+mod cryo;
+mod layout;
+mod manifest;
+mod run;
+pub mod verify;
+
+pub use cryo::{cryo_version, CryoArgs};
+pub use layout::{default_manifest_path, default_raw_dir, DataPaths};
+pub use manifest::{BlockRange, Manifest, ManifestPool};
+pub use run::{redact_rpc_url, run_extraction, ExtractRequest};
+pub use verify::{
+    assert_manifest_matches_disk, diff_log_sets, load_logs_from_parquet, parquet_content_hashes,
+    LogFingerprint,
+};

@@ -6,4 +6,28 @@ license.workspace = true
 publish.workspace = true
 description = "Orchestrates cryo extraction and tracks what is on disk"
 
+[[bin]]
+name = "extract"
+path = "src/main.rs"
+
 [dependencies]
+alloy-primitives = "1.6.1"
+alloy-rpc-types-eth = "2.4.1"
+anyhow = "1.0.104"
+chrono = { version = "0.4.41", default-features = false, features = ["clock", "std"] }
+clap = { version = "4.5.40", features = ["derive", "env"] }
+dotenvy = "0.15.7"
+hex = "0.4.3"
+polars = { version = "0.55.2", features = ["parquet", "lazy"] }
+registry = { path = "../registry" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+sha2 = "0.11.0"
+url = "2.5.4"
+
+[dev-dependencies]
+alloy-provider = "2.4.1"
+chain = { path = "../chain" }
+dotenvy = "0.15.7"
+tempfile = "3.20.0"
+tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros"] }
